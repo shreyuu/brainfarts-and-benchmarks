@@ -37,6 +37,7 @@ Expect Python micro-benchmarks, probability brainfarts, and one-off notebooks. L
 | --- | --- | --- |
 | **[How long until dice match?](how-long-until-dice-match/explained.md)**<br><sub>`how-long-until-dice-match/`</sub> | Roll _n_ fair dice until they all show the same face. How many rolls does that take? | Theory says 6ⁿ⁻¹ on average — **1,296** for five dice. A 200-simulation run (257,518 logged rolls) averaged **1,287.6**, yet single runs ranged from **2 to 8,738**. Expected value ≠ typical experience. |
 | **[Why is `list * 2` faster?](why_is_list_multiply_faster/explained.md)**<br><sub>`why_is_list_multiply_faster/`</sub> | `nums * 2` and `nums + nums` build the same list. Do they cost the same? | Same O(n), different constants: `* 2` knows the final size and allocates once, taking **~26% less time per call** at n = 100. On tiny lists, call overhead dominates and `+` can win. Checked across 101 input sizes (220 tests). |
+| **[Why does 6-6 take longer than 6-5?](why_does_double_six_take_longer/explained.md)**<br><sub>`why_does_double_six_take_longer/`</sub> | Roll one die until you see 6-then-6, or 6-then-5. Both are 1-in-36 shots. Do you wait as long for each? | No: **42 rolls vs 36** on average (simulated **42.1 vs 35.8**, 100,000 runs each). Over a long stream both show up equally often, but 6-6 comes in clumps (**16.7%** of its hits land back to back), leaving longer gaps between them. Race them head to head and it's a coin flip (50.1%). |
 
 ## Quick start
 
@@ -66,7 +67,7 @@ Every roll of every simulation is written to `logs/<dice>die_<sims>sim_<dd-mm-yy
 From the repository root:
 
 ```bash
-pytest -q -s                                      # 220 correctness tests + timing summary
+pytest -q -s why_is_list_multiply_faster         # 220 correctness tests + timing summary
 python why_is_list_multiply_faster/experiment.py  # timeit on a 100,000-element list
 ```
 
@@ -82,6 +83,17 @@ n    plus_us     mul_us   winner
 
 Exact numbers vary by machine and Python version — which is why they're reported, never asserted.
 
+### Pattern waits
+
+From the repository root:
+
+```bash
+python why_does_double_six_take_longer/experiment.py  # theory vs simulation, about 5 seconds
+pytest -q why_does_double_six_take_longer             # 27 tests: exact answers + seeded simulations
+```
+
+The simulation uses a fixed seed, so it prints the same numbers every run. For the charts, open `why_does_double_six_take_longer/charts.ipynb` and run all cells.
+
 ## Repository layout
 
 ```text
@@ -95,6 +107,11 @@ brainfarts-and-benchmarks/
 │   ├── experiment.py                #   both implementations + a timeit harness
 │   ├── tests/test_main.py           #   220 correctness tests + timing summary table
 │   └── explained.md                 #   method, results, CPython internals
+├── why_does_double_six_take_longer/ # Experiment: 6-6 vs 6-5, same odds, different wait
+│   ├── experiment.py                #   exact overlap rule + simulator (standard library only)
+│   ├── tests/test_double_six.py     #   27 tests: hand-solved answers, seeded simulations
+│   ├── charts.ipynb                 #   "still waiting" curves and the clumping chart
+│   └── explained.md                 #   question, results, the casino trick, takeaways
 ├── brag-output/                     # The video above: plan, HyperFrames composition, renders
 ├── main.py                          # Scratchpad: NetworkX drawing and layout-timing sketches
 ├── pytest.ini                       # pytest discovers tests from the repository root

@@ -38,6 +38,7 @@ Expect Python micro-benchmarks, probability brainfarts, and one-off notebooks. L
 | **[How long until dice match?](how-long-until-dice-match/explained.md)**<br><sub>`how-long-until-dice-match/`</sub> | Roll _n_ fair dice until they all show the same face. How many rolls does that take? | Theory says 6ⁿ⁻¹ on average — **1,296** for five dice. A 200-simulation run (257,518 logged rolls) averaged **1,287.6**, yet single runs ranged from **2 to 8,738**. Expected value ≠ typical experience. |
 | **[Why is `list * 2` faster?](why_is_list_multiply_faster/explained.md)**<br><sub>`why_is_list_multiply_faster/`</sub> | `nums * 2` and `nums + nums` build the same list. Do they cost the same? | Same O(n), different constants: `* 2` knows the final size and allocates once, taking **~26% less time per call** at n = 100. On tiny lists, call overhead dominates and `+` can win. Checked across 101 input sizes (220 tests). |
 | **[Why does 6-6 take longer than 6-5?](why_does_double_six_take_longer/explained.md)**<br><sub>`why_does_double_six_take_longer/`</sub> | Roll one die until you see 6-then-6, or 6-then-5. Both are 1-in-36 shots. Do you wait as long for each? | No: **42 rolls vs 36** on average (simulated **42.1 vs 35.8**, 100,000 runs each). Over a long stream both show up equally often, but 6-6 comes in clumps (**16.7%** of its hits land back to back), leaving longer gaps between them. Race them head to head and it's a coin flip (50.1%). |
+| **[Why is a shuffled list slower?](why_is_a_shuffled_list_slower/explained.md)**<br><sub>`why_is_a_shuffled_list_slower/`</sub> | Shuffle a list of numbers and `sum()` it. Same numbers, same length, same O(n) work. Same speed? | No: about **5.5× slower** for 4,000,000 ints (5.3–5.6× over three runs on an M4 Pro). A list holds pointers: made in order, the ints sit **32 bytes** apart in memory; shuffled, about **38 MB**. Sort the list again and it's fast; sort random floats by value and it's slow. Lists that fit in the CPU cache barely notice (**1.2×** at 10,000 items). |
 
 ## Quick start
 
@@ -94,6 +95,17 @@ pytest -q why_does_double_six_take_longer             # 27 tests: exact answers 
 
 The simulation uses a fixed seed, so it prints the same numbers every run. For the charts, open `why_does_double_six_take_longer/charts.ipynb` and run all cells.
 
+### Shuffled lists
+
+From the repository root:
+
+```bash
+python why_is_a_shuffled_list_slower/experiment.py  # sum() in order vs shuffled, about 5 seconds
+pytest -q why_is_a_shuffled_list_slower             # 12 tests: shuffled copies + memory-gap checks
+```
+
+Timings vary by machine and by run, so the tests check what the timings rest on, not the timings. For the chart, open `why_is_a_shuffled_list_slower/charts.ipynb` and run all cells.
+
 ## Repository layout
 
 ```text
@@ -112,6 +124,11 @@ brainfarts-and-benchmarks/
 │   ├── tests/test_double_six.py     #   27 tests: hand-solved answers, seeded simulations
 │   ├── charts.ipynb                 #   "still waiting" curves and the clumping chart
 │   └── explained.md                 #   question, results, the casino trick, takeaways
+├── why_is_a_shuffled_list_slower/   # Experiment: sum() over a list, in order vs shuffled
+│   ├── experiment.py                #   timing harness + id()-based memory-gap measure
+│   ├── tests/test_shuffled_list.py  #   12 tests: shuffled copies, memory gaps
+│   ├── charts.ipynb                 #   ns per item by list size, CPU caches marked
+│   └── explained.md                 #   question, results, pointers and caches, gotcha
 ├── brag-output/                     # The video above: plan, HyperFrames composition, renders
 ├── main.py                          # Scratchpad: NetworkX drawing and layout-timing sketches
 ├── pytest.ini                       # pytest discovers tests from the repository root

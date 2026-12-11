@@ -39,6 +39,7 @@ Expect Python micro-benchmarks, probability brainfarts, and one-off notebooks. L
 | **[Why is `list * 2` faster?](why_is_list_multiply_faster/explained.md)**<br><sub>`why_is_list_multiply_faster/`</sub> | `nums * 2` and `nums + nums` build the same list. Do they cost the same? | Same O(n), different constants: `* 2` knows the final size and allocates once, taking **~26% less time per call** at n = 100. On tiny lists, call overhead dominates and `+` can win. Checked across 101 input sizes (220 tests). |
 | **[Why does 6-6 take longer than 6-5?](why_does_double_six_take_longer/explained.md)**<br><sub>`why_does_double_six_take_longer/`</sub> | Roll one die until you see 6-then-6, or 6-then-5. Both are 1-in-36 shots. Do you wait as long for each? | No: **42 rolls vs 36** on average (simulated **42.1 vs 35.8**, 100,000 runs each). Over a long stream both show up equally often, but 6-6 comes in clumps (**16.7%** of its hits land back to back), leaving longer gaps between them. Race them head to head and it's a coin flip (50.1%). |
 | **[Why is a shuffled list slower?](why_is_a_shuffled_list_slower/explained.md)**<br><sub>`why_is_a_shuffled_list_slower/`</sub> | Shuffle a list of numbers and `sum()` it. Same numbers, same length, same O(n) work. Same speed? | No: about **5.5× slower** for 4,000,000 ints (5.3–5.6× over three runs on an M4 Pro). A list holds pointers: made in order, the ints sit **32 bytes** apart in memory; shuffled, about **38 MB**. Sort the list again and it's fast; sort random floats by value and it's slow. Lists that fit in the CPU cache barely notice (**1.2×** at 10,000 items). |
+| **[Why is a one-key dict slow?](why_is_a_one_key_dict_slow/explained.md)**<br><sub>`why_is_a_one_key_dict_slow/`</sub> | Put 1,000,000 keys in a dict and delete all but one. Is looping over it as fast as over a dict made with just that key? | No: about **11,700× slower** (233 µs vs 20 ns on an M4 Pro), and it still takes **41.9 MB**. Deleting leaves a dead slot behind and never shrinks a dict, and a loop walks past every slot; `dict(d)` rebuilds it at **224 bytes**. The same dead slots make a dict a slow queue (emptying 40,000 keys oldest first took **190 ms**, a `deque` **0.55 ms**) and a slow LRU cache (**3.2 µs** per eviction at 16,000 keys, an `OrderedDict` **0.07 µs**). |
 
 ## Quick start
 
@@ -106,6 +107,17 @@ pytest -q why_is_a_shuffled_list_slower             # 12 tests: shuffled copies 
 
 Timings vary by machine and by run, so the tests check what the timings rest on, not the timings. For the chart, open `why_is_a_shuffled_list_slower/charts.ipynb` and run all cells.
 
+### One-key dicts
+
+From the repository root:
+
+```bash
+python why_is_a_one_key_dict_slow/experiment.py  # one-key dicts, a queue race, a cache race: about 15 seconds
+pytest -q why_is_a_one_key_dict_slow             # 11 tests: what deletes do to a dict + queue and cache order
+```
+
+The sizes come from `sys.getsizeof` and dead slots are a CPython detail, so the tests expect CPython. For the chart, open `why_is_a_one_key_dict_slow/charts.ipynb` and run all cells.
+
 ## Repository layout
 
 ```text
@@ -129,6 +141,11 @@ brainfarts-and-benchmarks/
 │   ├── tests/test_shuffled_list.py  #   12 tests: shuffled copies, memory gaps
 │   ├── charts.ipynb                 #   ns per item by list size, CPU caches marked
 │   └── explained.md                 #   question, results, pointers and caches, gotcha
+├── why_is_a_one_key_dict_slow/      # Experiment: loop over a dict that lost all but one key
+│   ├── experiment.py                #   memory + loop timing, a queue race, an LRU-cache race
+│   ├── tests/test_one_key_dict.py   #   11 tests: dead slots, rebuilds, queue and cache order
+│   ├── charts.ipynb                 #   µs per removal by queue size: dict, OrderedDict, deque
+│   └── explained.md                 #   question, results, dead slots, what shrinks it, the twist
 ├── brag-output/                     # The video above: plan, HyperFrames composition, renders
 ├── main.py                          # Scratchpad: NetworkX drawing and layout-timing sketches
 ├── pytest.ini                       # pytest discovers tests from the repository root
